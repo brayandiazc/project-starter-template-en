@@ -17,6 +17,12 @@ set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT" || exit 0
 
+# From a worktree, git exports GIT_DIR to this hook, and it wins over `cd` and `git -C`.
+# Tests that create temporary repositories —the template's or THE PROJECT'S— would
+# write into the real repository and its origin. Once at the root, git finds it alone.
+# shellcheck disable=SC2046  # one variable per word, on purpose
+unset $(git rev-parse --local-env-vars)
+
 # Without the scripts (a project that deleted them when instantiating), there is
 # nothing to do.
 [ -d .github/scripts ] || exit 0

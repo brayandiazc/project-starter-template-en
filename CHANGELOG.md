@@ -11,6 +11,28 @@ tooling, not its life (see `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+Four bugs that were fixed in the template this one split from, and were still here.
+All with tests, except the backup, tested by hand with fake commands.
+
+- **`check-release.sh` approved a PR to `main` with unversioned work** if
+  `## [Unreleased]` went over ~64 KB: `printf | grep -q` with `pipefail` gets SIGPIPE
+  and the condition comes out false. Same pattern in `check-changelog.sh`. Now,
+  herestrings.
+- **A release that failed halfway was never retried.** `gh release create` creates the
+  tag and then validates the notes (limit: 125,000 characters). With the tag in place,
+  `release.yml` and `check-release.sh` considered the version published. Now they ask
+  about the release, and long notes are truncated with a link to the CHANGELOG.
+- **The test suite could write into the real repository** when pushing from a
+  worktree (git passes `GIT_DIR` to the pre-push), and it failed with `tag.gpgsign`
+  enabled in the config of whoever ran it. Git's variables are cleared and the suite
+  uses its own config.
+- **`backup-db.sh` uploaded unencrypted dumps**, even though `SECURITY.md` promises
+  encrypted backups; it now encrypts them with `age` (new `AGE_RECIPIENT` variable).
+  Also, the cleanup deleted **one** old backup per night if `aws` read standard input,
+  and an empty dump was uploaded as if it were a backup.
+
 ## [2.3.1] - 2026-09-22
 
 ### Fixed

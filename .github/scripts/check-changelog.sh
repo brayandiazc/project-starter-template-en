@@ -75,7 +75,10 @@ if [ -z "$notable" ]; then
 fi
 
 # ── The rule ─────────────────────────────────────────────────────────────────
-if ! printf '%s\n' "$changed" | grep -qx "$CHANGELOG"; then
+# A herestring, not a pipe: with `set -o pipefail`, `printf | grep -q` fails when grep
+# exits on the first match and printf gets SIGPIPE. It happens with text over ~64 KB,
+# and the condition comes out false exactly when there IS a match.
+if ! grep -qx "$CHANGELOG" <<<"$changed"; then
   echo "❌ This PR changes the project but does not touch $CHANGELOG."
   echo "   Files that demand it (first 10):"
   printf '%s\n' "$notable" | head -10 | sed 's/^/     · /'
@@ -85,8 +88,8 @@ if ! printf '%s\n' "$changed" | grep -qx "$CHANGELOG"; then
 fi
 
 # Version cut: moving Unreleased into `## [X.Y.Z] - date` leaves it empty on purpose.
-if git diff "$BASE_REF...HEAD" -- "$CHANGELOG" \
-  | grep -qE '^\+## \[[0-9]+\.[0-9]+\.[0-9]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}'; then
+if grep -qE '^\+## \[[0-9]+\.[0-9]+\.[0-9]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}' \
+  <<<"$(git diff "$BASE_REF...HEAD" -- "$CHANGELOG")"; then
   echo "✅ Changelog: version cut detected."
   exit 0
 fi
@@ -94,7 +97,7 @@ fi
 # Current content of the Unreleased section (up to the next `## [` heading).
 unreleased="$(awk '/^## \[Unreleased\]/ {f=1; next} /^## \[/ {f=0} f' "$CHANGELOG")"
 
-if ! printf '%s\n' "$unreleased" | grep -qE '^[-*] '; then
+if ! grep -qE '^[-*] ' <<<"$unreleased"; then
   echo "❌ $CHANGELOG changed, but the '## [Unreleased]' section has no entries."
   echo "→ Write what changed for whoever uses the project, under the matching category"
   echo "  (Added / Changed / Deprecated / Removed / Fixed / Security)."
