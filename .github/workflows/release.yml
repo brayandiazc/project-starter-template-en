@@ -31,6 +31,8 @@ jobs:
 
       - name: Detect unpublished version in CHANGELOG
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Only versions with a real date (ignores placeholders like "[DATE]").
@@ -51,10 +53,19 @@ jobs:
             echo "publish=0" >>"$GITHUB_OUTPUT"
             exit 0
           fi
-          if git rev-parse "v$version" >/dev/null 2>&1; then
-            echo "v$version already tagged; nothing to publish."
+          # THE QUESTION IS WHETHER THE RELEASE EXISTS, NOT THE TAG.
+          #
+          # `gh release create` creates the tag and THEN validates the body. If the
+          # body fails, the tag is left without a release — and with the tag in
+          # place, asking "is there a tag?" considered the version published and
+          # never retried. A partial failure turned permanent, the worst kind.
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already published; nothing to do."
             echo "publish=0" >>"$GITHUB_OUTPUT"
             exit 0
+          fi
+          if git rev-parse "v$version" >/dev/null 2>&1; then
+            echo "⚠️  v$version has a tag but no release: publishing on the tag."
           fi
           # Notes: this version's section (up to the next "## [").
           awk -v ver="[$version]" '
@@ -62,6 +73,31 @@ jobs:
             on && /^## \[/ { exit }
             on { print }
           ' CHANGELOG.md >/tmp/notes.md
+
+          # A RELEASE BODY HAS A LIMIT: 125,000 characters, and the API answers 422
+          # without saying by how much you went over. A version with weeks of
+          # accumulated work goes past it.
+          #
+          # It is cut at a WHOLE LINE with a pointer to the changelog. Cutting
+          # mid-sentence in release notes reads like a bug, and the full text is
+          # still in the repository — which is where it lives.
+          LIMIT=120000
+          if [ "$(wc -c </tmp/notes.md)" -gt "$LIMIT" ]; then
+            repo="${GITHUB_REPOSITORY}"
+            anchor="$(echo "$version" | tr -d '.')"
+            {
+              head -c "$LIMIT" /tmp/notes.md | sed '$d'
+              echo
+              echo "---"
+              echo
+              echo "**These notes are truncated**: a GitHub release body"
+              echo "allows 125,000 characters and this version goes past it."
+              echo "The full text is in"
+              echo "[\`CHANGELOG.md\`](https://github.com/$repo/blob/v$version/CHANGELOG.md#$anchor)."
+            } >/tmp/notes-truncated.md
+            mv /tmp/notes-truncated.md /tmp/notes.md
+            echo "⚠️  Notes truncated to ~$LIMIT characters."
+          fi
           {
             echo "publish=1"
             echo "version=$version"

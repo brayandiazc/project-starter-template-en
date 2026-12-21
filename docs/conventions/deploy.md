@@ -61,7 +61,9 @@ neither.
 ### The data dump
 
 Daily, automatic, to a bucket separate from the application's. Script:
-[`scripts/backup-db.sh`](../../scripts/backup-db.sh). 30-day retention.
+[`scripts/backup-db.sh`](../../scripts/backup-db.sh). 30-day retention. The dump is
+encrypted with `age` before it leaves the server; the private key lives only in the
+credentials manager, and without it there is no restore.
 
 ### The machine snapshot
 
