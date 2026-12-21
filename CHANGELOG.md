@@ -11,6 +11,8 @@ tooling, not its life (see `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-21
+
 ### Fixed
 
 Four bugs that were fixed in the template this one split from, and were still here.
@@ -224,7 +226,9 @@ It is not reconstructed here: making it up would be worse than not having it.
 
 <!--
 Version comparison links:
-[Unreleased]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.3.1...v2.3.2
+[2.3.1]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/brayandiazc/project-starter-template-en/compare/v2.0.1...v2.1.0
